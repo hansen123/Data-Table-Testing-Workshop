@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据表处理测试工坊</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b6b8f'/%3E%3Crect x='8' y='9' width='16' height='3' rx='1.5' fill='white'/%3E%3Crect x='8' y='15' width='16' height='3' rx='1.5' fill='white' opacity='.7'/%3E%3Crect x='8' y='21' width='16' height='3' rx='1.5' fill='white' opacity='.45'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- 全局导航：任务 / 配置 两组。形态参考 AI 测试平台侧边栏（分组标签 + 线稿图标 +
+       当前项内嵌强调条 + 可折叠记忆），配色沿用本工坊浅色设计令牌，不另起设计语言。 -->
+  <nav class="gnav" id="gnav" aria-label="全局导航">
+    <div class="gnav-scroll">
+      <div class="gnav-group">
+        <div class="gnav-group-label">任务</div>
+        <button class="gnav-item primary" id="navPull" title="平台任务：查询平台测试管理接口，全部任务按需求分组回显左侧清单；点任务卡建项目或打开最新项目">
+          <svg class="gnav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4M3.5 16v3.5a1 1 0 001 1h15a1 1 0 001-1V16"/></svg>
+          <span class="gnav-label">平台任务</span>
+        </button>
+        <button class="gnav-item" id="navBatch" hidden title="批量执行与报告（暂不可用：待平台接口补充代跑只读 SQL 后恢复）">
+          <svg class="gnav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16M7 19.5V11M12 19.5V6M17 19.5V14"/></svg>
+          <span class="gnav-label">批量执行与报告</span>
+        </button>
+      </div>
+      <div class="gnav-group">
+        <div class="gnav-group-label">配置</div>
+        <button class="gnav-item gnav-cfg" id="navLlm" title="模型配置">
+          <svg class="gnav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2 4.9 4.9 2-4.9 2-2 4.9-2-4.9-4.9-2 4.9-2z"/></svg>
+          <span class="gnav-text"><span class="gnav-label">模型配置</span><span class="gnav-state" id="navLlmState">未配置</span></span>
+        </button>
+        <button class="gnav-item gnav-cfg" id="navPlatform" title="平台接入：配置测试管理接口，用于拉取平台任务清单">
+          <svg class="gnav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 01-.6-7.95A5.5 5.5 0 0117 9.6a3.5 3.5 0 01-.4 6.98z"/></svg>
+          <span class="gnav-text"><span class="gnav-label">平台接入</span><span class="gnav-state" id="navPlatformState">接口未配置</span></span>
+        </button>
+        <button class="gnav-item gnav-cfg" id="navDb" title="目标库：设置类型与连接">
+          <svg class="gnav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3zM4 6.5v11c0 1.7 3.6 3 8 3s8-1.3 8-3v-11M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+          <span class="gnav-text"><span class="gnav-label">目标库</span><span class="gnav-state" id="navDbState">—</span></span>
+        </button>
+        <button class="gnav-item" id="navRules" title="内置用例规则库（全局）">
+          <svg class="gnav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h7.5L18 8v12.5H6zM13.5 3.5V8H18M9 12.5h6M9 16h4"/></svg>
+          <span class="gnav-label">规则库</span>
+        </button>
+        <button class="gnav-item gnav-cfg" id="navStdDict" title="标准数据字典与代码表（全局，英文名关联 SDM）">
+          <svg class="gnav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v17H6.5A2.5 2.5 0 004 22V5.5zM4 19.5A2.5 2.5 0 016.5 17H20M9 8h7M9 12h5"/></svg>
+          <span class="gnav-text"><span class="gnav-label">数据字典</span><span class="gnav-state" id="navStdDictState">未导入</span></span>
+        </button>
+      </div>
+    </div>
+    <div class="gnav-foot">
+      <span class="gnav-health" id="gnavHealth" title="服务正常">
+        <span class="dot"></span><span class="gnav-health-text">服务正常</span>
+      </span>
+      <button class="gnav-collapse" id="gnavCollapse" title="收起导航" aria-label="收起导航">‹</button>
+    </div>
+  </nav>
+
+  <aside class="sidebar" id="projectSidebar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>数据表处理测试工坊
+        <small>需求 → 用例 → SQL → 执行报告</small>
+      </div>
+    </div>
+    <div class="sidebar-actions">
+      <button class="btn" id="btnNew" style="width:100%"
+              title="手工粘贴需求 / 口径 / DDL 建项目（平台不可用时的兜底入口）">+ 手工添加</button>
+    </div>
+    <div class="offline-bar" id="taskOffline" hidden>
+      <span>任务状态已停止刷新：本地服务可能已停止或正在重启</span>
+      <button class="btn btn-sm" id="btnTaskRetry">重试</button>
+    </div>
+    <div class="platform-group" id="platformGroup" hidden>
+      <div class="pg-hd">
+        <b>平台任务</b><span class="pg-count" id="pgCount"></span>
+        <span class="sp"></span>
+        <button class="btn btn-sm" id="pgRefresh" title="重新查询平台测试管理接口">刷新</button>
+        <button class="closex" id="pgClose" title="收起工具条并清除平台任务卡（本地项目不受影响）" aria-label="收起平台任务工具条">×</button>
+      </div>
+      <div class="pg-opts">
+        <label title="模拟假表，DDL 不写入全局字典"><input type="checkbox" id="pullRehearsal">演练</label>
+        <label title="建项目后自动一键生成（功能点 → 用例 → SQL，后台任务）"><input type="checkbox" id="pullAutoGen">建后自动生成</label>
+        <label id="pullAutoExecLabel" title="平台接口暂不支持代跑只读 SQL"><input type="checkbox" id="pullAutoExec" disabled>生成后自动查数（待接口支持）</label>
+      </div>
+      <div class="pg-tip">下方清单按「层级_需求名」分组，来源为平台测试管理接口；点未拉取任务卡建项目（任务名 / 层级 / 研发 / 状态 / 表结构自动带入，需求原文与口径接口未提供时需手工补），已建的点开最新项目。</div>
+    </div>
+    <div class="filter-bar proj-filter" id="projFilterBar">
+      <label for="projStatusFilter">平台测试状态</label>
+      <select id="projStatusFilter" title="按拉取时记录的平台测试状态筛选；手工项目单列一类">
+        <option value="">全部</option>
+      </select>
+      <span class="filter-count" id="projFilterCount"></span>
+    </div>
+    <div class="project-list" id="projectList"></div>
+    <div class="sidebar-foot" id="sidebarFoot">
+      <div id="dialectCount">方言：6 种</div>
+      <div id="buildStamp"></div>
+    </div>
+  </aside>
+  <div class="sb-scrim" id="sbScrim" hidden></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-sb" id="btnSbToggle" aria-expanded="false" aria-controls="projectSidebar" title="项目清单" aria-label="展开项目清单">☰</button>
+      <div class="topbar-main">
+        <div class="topbar-title">
+          <h1 id="pName">未选择项目</h1>
+          <button type="button" class="tag pass" id="roTopBadge" hidden>只读核查</button>
+          <span class="tag gray" id="srcTopBadge" hidden></span>
+        </div>
+        <div class="sub" id="pSub">从左侧导航「平台任务」取一个任务，或选择已有项目查看产出</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-pipe" id="btnPipe" disabled hidden>一键生成</button>
+      </div>
+    </header>
+
+    <div class="gen-bar" id="genBar" hidden></div>
+
+    <nav class="tabs" role="tablist" aria-label="生成步骤">
+      <button data-tab="input" class="active" id="tab-input" role="tab" aria-selected="true" aria-controls="panel-input">1 需求与表</button>
+      <button data-tab="points" id="tab-points" role="tab" aria-selected="false" aria-controls="panel-points">2 功能点<span class="badge" id="bPoints">0</span></button>
+      <button data-tab="cases" id="tab-cases" role="tab" aria-selected="false" aria-controls="panel-cases">3 用例<span class="badge" id="bCases">0</span></button>
+      <button data-tab="sql" id="tab-sql" role="tab" aria-selected="false" aria-controls="panel-sql">4 SQL<span class="badge" id="bSql">0</span></button>
+      <button data-tab="exec" id="tab-exec" role="tab" aria-selected="false" aria-controls="panel-exec">5 执行</button>
+    </nav>
+
+    <div id="globalWarn"></div>
+    <div class="panels">
+      <!-- ============ 1 需求与表结构 ============ -->
+      <section class="panel active" id="panel-input" role="tabpanel" aria-labelledby="tab-input">
+        <!-- 空状态首屏：三个入口并列，避免一进来面对多段说明不知道从哪开始 -->
+        <div class="card start-guide" id="startGuide" hidden>
+          <div class="card-hd">
+            <h2>开始一项测试任务</h2>
+            <div class="sp"><span class="muted small">任选一个入口开始，按 1 → 5 步骤完成</span></div>
+          </div>
+          <div class="start-grid">
+            <button type="button" class="start-card primary" id="sgPull">
+              <b>从平台获取任务 <span class="sc-tag">推荐</span></b>
+              <span class="sc-desc">读取测试管理任务，带入名称、研发与表结构；补全需求原文后即可生成。</span>
+            </button>
+            <button type="button" class="start-card" id="sgUpload">
+              <b>上传需求文档</b>
+              <span class="sc-desc">Word / Excel / PDF / CSV，自动解析需求正文和表结构。</span>
+            </button>
+            <button type="button" class="start-card" id="sgNew">
+              <b>手工创建项目</b>
+              <span class="sc-desc">粘贴需求原文与 DDL，适合特殊需求或平台不可用时。</span>
+            </button>
+          </div>
+        </div>
+        <!-- 已有产出时默认只看"来源摘要"：生成过的项目再回到这一页，
+             多半是核对依据或改口径，不需要面对一整屏输入框。 -->
+        <div id="inputSummary" hidden>
+          <div class="card src-card">
+            <div class="src-hd">
+              <div class="src-hd-main">
+                <h2>分析来源</h2>
+                <div class="src-sub" id="srcMeta">—</div>
+              </div>
+              <button class="btn btn-sm" id="btnEditSource">编辑来源</button>
+            </div>
+            <div class="src-grid">
+              <div class="src-block">
+                <div class="src-k">需求原文 <span class="muted" id="srcReqLen"></span></div>
+                <div class="src-req" id="srcReq"></div>
+                <button class="lnk" id="srcReqMore" hidden>展开全文</button>
+              </div>
+              <div class="src-block">
+                <div class="src-k">表结构 <span class="muted" id="srcTblMeta"></span></div>
+                <div class="src-tables" id="srcTables"></div>
+                <div class="src-rules" id="srcRules"></div>
+              </div>
+            </div>
+          </div>
+          <div class="src-tip">需求原文与 DDL 已随项目保留，是本次生成的依据。要改口径请点「编辑来源」。</div>
+          <div class="next-step" id="nextStep" hidden>
+            <div class="ns-txt">
+              <span class="ns-k">下一步</span>
+              <b id="nsTitle"></b>
+              <span class="ns-hint" id="nsHint"></span>
+            </div>
+            <button class="btn btn-sm" id="btnNextStep" type="button"></button>
+          </div>
+        </div>
+
+        <div id="inputEditor">
+          <div class="editor-bar" id="editorBar" hidden>
+            <span>正在编辑来源 —— 保存后会重新拆分功能点，覆盖现有用例和 SQL。</span>
+            <button class="btn btn-sm" id="btnCancelSource">收起</button>
+          </div>
+          <div class="notice" id="howtoBox">
+            <b>怎么用：</b>上传需求文档后点「导入并生成」，工具会先建项目，再拆出可验证的数据变换点、
+            生成用例与 SQL；已有项目修改来源后，点右上角「一键生成」整体重跑。
+            最后可在演示库或自己的测试库上真跑一遍出结果。
+          </div>
+        <div class="card">
+          <div class="card-hd">
+            <h2>上传需求文档</h2>
+            <div class="sp"><span class="muted small">Word / PDF / Excel / 文本</span></div>
+          </div>
+          <div class="card-bd">
+            <div class="notice slim" style="margin-bottom:10px">
+              <b>兜底入口：</b>推荐用左侧导航「平台任务」直接取任务（需求 / 口径 / 表结构 / 研发人员自动带入）；
+              平台不可用时再在这里手工上传或粘贴。
+            </div>
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入需求文档上传">
+              <div class="dz-title">把需求文档拖到这里，或 <span class="dz-link">点击选择文件</span>
+                <span class="muted small">（支持一次选多个，也可以分几次添加）</span></div>
+              <div class="dz-hint">
+                自动提取需求正文；表格形式的表结构会转成建表语句，不用手抄<br>
+                <span class="muted">Word / Excel / CSV 效果最好；PDF 需要表格带线框，扫描件提取不出内容</span>
+              </div>
+              <input type="file" id="fileInput" multiple
+                     accept=".docx,.doc,.pdf,.xlsx,.xlsm,.csv,.txt,.md,.sql" hidden>
+            </div>
+            <div class="dict-hint">
+              <span>缺表结构？拿不到 DDL 时</span>
+              <button class="btn btn-sm" id="btnDictTpl">下载数据字典模板</button>
+              <span class="muted">发给 DBA 或需求方填，回传后直接拖进来</span>
+            </div>
+            <div id="ingestResult"></div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-hd">
+              <h2>需求原文</h2>
+              <div class="sp">
+                <button class="btn btn-sm" id="btnDemoReq">填入示例需求</button>
+              </div>
+            </div>
+            <div class="card-bd">
+              <label class="fld">
+                <span>分析名称</span>
+                <input type="text" id="inName" placeholder="如：对公存款客户级汇总加工">
+              </label>
+              <label class="fld" style="flex-direction:row;align-items:center;gap:7px;margin-top:-4px">
+                <input type="checkbox" id="inRehearsal" style="width:auto;margin:0">
+                <span style="font-size:12px;color:var(--text-2)">演练项目（假表演练链路：不写入全局数据字典）</span>
+              </label>
+              <label class="fld">
+                <span>需求描述 <span class="hint">— 数据处理规则、口径、异常处理要求</span></span>
+                <textarea id="inReq" rows="13" placeholder="1. 从 ODS_ACCT 剔除已销户账户...&#10;2. 按 CUST_NO 汇总余额...&#10;3. 校验明细与汇总差额为 0"></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h2>表结构 DDL</h2>
+              <div class="sp">
+                <button class="btn btn-sm" id="btnDemoDdl">填入示例 DDL</button>
+              </div>
+            </div>
+            <div class="card-bd">
+              <label class="fld">
+                <span>建表语句 <span class="hint">— 模型只允许使用这里出现的表和字段</span></span>
+                <textarea id="inDdl" rows="13" placeholder="CREATE TABLE ODS_ACCT (&#10;  ACCT_NO VARCHAR2(32) NOT NULL,&#10;  BAL_AMT NUMBER(18,2),&#10;  ...&#10;);"></textarea>
+              </label>
+              <div id="ddlPreview" class="muted small"></div>
+              <label class="fld" style="margin-top:12px">
+                <span>业务约束与口径 <span class="hint">— 可选，优先级高于需求原文</span></span>
+                <textarea id="inRules" rows="3" placeholder="如：金额一律保留 2 位小数；余额为负视为异常数据需单独打标。"></textarea>
+              </label>
+              <div style="display:flex; gap:8px; margin-top:4px">
+                <button class="btn btn-primary" id="btnSave" style="flex:1">保存并生成功能点</button>
+                <button class="btn btn-danger" id="btnDel" title="归档当前项目（执行记录与报告保留）">归档</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- ============ 2 功能点 ============ -->
+      <section class="panel" id="panel-points" role="tabpanel" aria-labelledby="tab-points">
+        <div class="card">
+          <div class="card-hd">
+            <h2>数据变换点（功能点）</h2>
+            <div class="sp">
+              <button class="btn btn-sm" id="btnRePoints">重新拆分</button>
+              <button class="btn btn-sm btn-primary" id="btnGenCases">生成测试用例</button>
+            </div>
+          </div>
+          <div id="pointsBody"></div>
+        </div>
+      </section>
+
+      <!-- ============ 3 用例 ============ -->
+      <section class="panel" id="panel-cases" role="tabpanel" aria-labelledby="tab-cases">
+        <div class="card">
+          <div class="card-hd">
+            <h2>测试用例</h2>
+            <div class="sp">
+              <button class="btn btn-sm" id="btnReCases">重新生成</button>
+              <button class="btn btn-sm btn-primary" id="btnGenSql">生成 SQL</button>
+            </div>
+          </div>
+          <div class="filter-bar" id="casesFilter" hidden>
+            <input type="text" id="cfQ" placeholder="搜索编号 / 标题 / 预期说明" autocomplete="off">
+            <select id="cfFp"><option value="">全部功能点</option></select>
+            <select id="cfDim"><option value="">全部维度</option></select>
+            <span class="filter-count" id="cfCount"></span>
+            <button class="btn btn-sm" id="cfReset" disabled>清空筛选</button>
+          </div>
+          <div id="casesBody"></div>
+        </div>
+      </section>
+
+      <!-- ============ 4 SQL ============ -->
+      <section class="panel" id="panel-sql" role="tabpanel" aria-labelledby="tab-sql">
+        <div class="card">
+          <div class="card-hd">
+            <h2>SQL 脚本
+              <span class="tag pass" id="roBadge" style="margin-left:6px">只读核查</span>
+            </h2>
+            <div class="sp">
+              <button class="btn btn-sm" id="btnReSql">重新生成</button>
+              <a class="btn btn-sm btn-primary" id="btnDeliver" href="#">导出交付包</a>
+              <a class="btn btn-sm" id="btnExpSql" href="#" target="_blank">单看 .sql</a>
+              <a class="btn btn-sm" id="btnExpMd" href="#" target="_blank">用例文档</a>
+            </div>
+          </div>
+          <div class="filter-bar" id="sqlFilter" hidden>
+            <input type="text" id="sqlQ" placeholder="按编号、用例标题或 SQL 内容过滤…" autocomplete="off">
+            <span class="filter-count" id="sqlCount"></span>
+            <button type="button" class="btn btn-sm" id="btnSqlToggleAll">全部展开</button>
+          </div>
+          <div id="sqlBody"></div>
+        </div>
+        <div class="card" id="queryOfflineCard" hidden>
+          <div class="card-hd">
+            <h2>查数核对（已下线）</h2>
+            <div class="sp"><span class="muted small">待平台接口补充代跑只读 SQL 后恢复</span></div>
+          </div>
+          <div class="card-bd">
+            <div class="dsn-row">
+              <button class="btn" id="btnQVerify" disabled>查数验证（全部断言）</button>
+            </div>
+            <label class="fld" style="margin-top:10px">
+              <span>即席查询</span>
+              <textarea id="qSql" rows="3" disabled></textarea>
+            </label>
+            <button class="btn btn-sm" id="btnQuery" disabled>查询</button>
+            <div id="queryOut" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5 执行 ============ -->
+      <section class="panel" id="panel-exec" role="tabpanel" aria-labelledby="tab-exec">
+        <div class="card">
+          <div class="card-hd">
+            <h2>执行与报告</h2>
+            <div class="seg" role="tablist" aria-label="执行方式">
+              <button type="button" class="seg-btn active" id="execModeOnline" data-exec-mode="online" role="tab" aria-selected="true">连库执行</button>
+              <button type="button" class="seg-btn" id="execModeOffline" data-exec-mode="offline" role="tab" aria-selected="false">离线回填</button>
+            </div>
+            <div class="sp"><span class="muted small" id="execModeHint">事务内执行并强制回滚，不留痕迹</span></div>
+          </div>
+          <div class="card-bd" id="execPaneOnline">
+            <div class="dsn-row">
+              <div class="conn-state" id="dbConnState">未配置连接</div>
+              <button class="btn" id="btnDbCfg">配置连接</button>
+              <button class="btn btn-primary" id="btnRun" disabled>开始执行</button>
+              <button class="btn" id="btnResetDemo" title="清空重建内置三张演示表；演示库其他表不受影响">重置演示表</button>
+            </div>
+            <div class="tol-row">
+              <span class="tol-k">默认容差</span>
+              <select id="selTolType">
+                <option value="rel">相对误差</option>
+                <option value="abs">绝对误差</option>
+                <option value="exact">精确匹配</option>
+              </select>
+              <input type="text" id="inTolValue" placeholder="0.001">
+              <button class="btn btn-sm" id="btnSaveTol">应用默认容差</button>
+              <span class="tol-hint">仅作用于勾稽与精度类断言，条数/唯一/非空/码值恒为精确</span>
+            </div>
+            <details class="adv-row">
+              <summary>临时连接串（高级，不保存）</summary>
+              <input type="text" id="inDsn" placeholder="留空则使用上方保存的连接配置或内置演示库">
+              <div class="muted small" style="margin-top:6px">
+                oracle+oracledb://user:pwd@host:1521/?service_name=ORCL　·　
+                mysql+pymysql://user:pwd@host:3306/db
+              </div>
+            </details>
+            <div id="dbTarget" class="db-target"></div>
+          </div>
+          <div class="card-bd" id="execPaneOffline" hidden>
+            <div class="dsn-row">
+              <input type="file" id="backfillFile" accept=".csv" hidden>
+              <button class="btn btn-primary" id="btnPickBackfill">选择回填文件（CSV）</button>
+              <span class="muted small">上传内网填好的 <code>03_result_template.csv</code>，工具按容差自动判定并出报告</span>
+            </div>
+          </div>
+        </div>
+        <div id="backfillBody"></div>
+        <!-- 执行结果与连接配置分开成卡片：避免双层边框并突出独立报告视角 -->
+        <div id="execBody"></div>
+      </section>
+
+      <!-- ============ 规则库（全局） ============ -->
+      <section class="panel" id="panel-rules">
+        <div class="card">
+          <div class="card-hd">
+            <h2>内置用例规则库</h2>
+            <div class="sp">
+              <button class="btn btn-sm" id="btnRuleAdd">+ 新增规则</button>
+              <button class="btn btn-sm btn-primary" id="btnRuleImport">导入 Excel</button>
+              <input type="file" id="ruleFile" accept=".xlsx,.xlsm" hidden>
+            </div>
+          </div>
+          <div class="card-bd" style="padding-bottom:0">
+            <div class="notice slim" style="margin-bottom:10px">
+              按目标表前缀自动匹配（<span class="mono">FDM / ADM / IDM / SIL / SDM</span> 及迁移比对），生成真实模型用例与 SQL 时作为参考槽位。
+            </div>
+          </div>
+          <div class="filter-bar">
+            <select id="rlLayer">
+              <option value="">全部层级</option>
+              <option value="fdm">模型层 FDM</option>
+              <option value="adm">集市层 ADM</option>
+              <option value="idm">指标层 IDM</option>
+              <option value="sil">接口层 SIL</option>
+              <option value="sdm">标准层 SDM</option>
+              <option value="migration">新老比对 / 迁移</option>
+            </select>
+            <input type="text" id="rlQ" placeholder="搜索字段 / 测试点 / 测试意图 / 规则描述" autocomplete="off">
+            <span class="filter-count" id="rlCount"></span>
+          </div>
+          <div id="rulesBody"></div>
+        </div>
+      </section>
+
+      <!-- ============ 标准数据字典（全局） ============ -->
+      <section class="panel" id="panel-stddict">
+        <div class="card">
+          <div class="card-hd">
+            <h2>标准数据字典与代码表</h2>
+            <div class="sp">
+              <button class="btn btn-sm btn-primary" id="btnStdDictImport">导入报送 Excel</button>
+              <button class="btn btn-sm" id="btnStdDictClear">清空</button>
+              <input type="file" id="stdDictFile" accept=".xlsx" hidden>
+            </div>
+          </div>
+          <div class="card-bd" style="padding-bottom:0">
+            <div class="notice slim" style="margin-bottom:10px" id="stdDictSummaryBar">
+              上传《数据标准-数据字典报送.xlsx》后，SDM 标准层将按字段英文名自动对账码值范围与中文语义。
+            </div>
+          </div>
+          <div class="filter-bar">
+            <input type="text" id="sdQ" placeholder="搜索字段英文名 / 中文名 / 码值分类（如 CERT_TP_CODE、名单状态代码）" autocomplete="off">
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);white-space:nowrap">
+              <input type="checkbox" id="sdCodeOnly"> 仅看代码类字段
+            </label>
+            <span class="filter-count" id="sdCount"></span>
+          </div>
+          <div id="stdDictCodes" style="display:none;padding:0 16px 12px"></div>
+          <div id="stdDictBody"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 通用确认框。原生 confirm() 在预览面板/内嵌 webview 里会阻塞输入事件，
+     点了没反应，所以所有"要不要继续"都走这个。 -->
+<div class="modal-mask" id="cfModal">
+  <div class="modal" style="max-width:410px" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <div class="modal-hd">
+      <h3 id="cfTitle">确认</h3>
+      <button class="closex" id="cfX" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-bd">
+      <p id="cfText" style="margin:0;font-size:13px;line-height:1.75;color:var(--text-2);white-space:pre-line"></p>
+    </div>
+    <div class="modal-ft" style="justify-content:flex-end;gap:8px">
+      <button class="btn" id="cfCancel">取消</button>
+      <button class="btn btn-danger" id="cfOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="llmModal">
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="llmTitle">
+    <div class="modal-hd">
+      <h3 id="llmTitle">模型配置</h3>
+      <button class="closex" id="btnLlmClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-bd">
+      <div class="notice" style="margin-bottom:12px">
+        模型配一次就存在模型库里，所有分析项目共用。当前项目用哪个，点左边的圆点选。<br>
+        Key 加密后落库（<span id="llmEncState">—</span>），界面只显示脱敏尾巴。
+      </div>
+
+      <div id="modelList" class="model-list"></div>
+
+      <button class="btn btn-sm" id="btnModelAdd" style="margin-top:10px">+ 新增模型</button>
+
+      <div id="modelForm" class="model-form" hidden>
+        <div class="mf-title" id="mfTitle">新增模型</div>
+        <label class="fld">
+          <span>名称 <span class="hint">— 自己认得出的名字，比如「内网 Qwen」</span></span>
+          <input type="text" id="llmName" placeholder="内网 Qwen">
+        </label>
+        <label class="fld">
+          <span>生成方式</span>
+          <select id="llmEngine" style="width:100%">
+            <option value="openai_compat">大模型（OpenAI 兼容）</option>
+            <option value="mock">离线规则引擎（无模型环境 / 仅演示）</option>
+          </select>
+        </label>
+        <label class="fld" id="fldBase">
+          <span>模型地址 Base URL</span>
+          <input type="text" id="llmBase" placeholder="http://10.1.2.3:8000/v1">
+        </label>
+        <label class="fld" id="fldModel">
+          <span>模型名称</span>
+          <input type="text" id="llmModel" placeholder="qwen2.5-72b-instruct">
+        </label>
+        <label class="fld" id="fldKey">
+          <span>API Key <span class="hint">— 修改时留空=不改，填 - 可清除</span></span>
+          <input type="password" id="llmKey" placeholder="sk-..." autocomplete="off">
+        </label>
+        <div id="llmKeyHint" class="muted small" style="margin-top:-6px"></div>
+        <label class="fld" style="display:flex;align-items:center;gap:7px;margin-top:10px">
+          <input type="checkbox" id="llmDefault" style="width:auto;margin:0">
+          <span style="margin:0">设为默认 <span class="hint">— 新建分析项目时自动用它</span></span>
+        </label>
+        <div class="mf-ft">
+          <button class="btn btn-sm" id="btnModelCancel">取消</button>
+          <button class="btn btn-sm btn-primary" id="btnModelSave">保存</button>
+        </div>
+      </div>
+
+      <div id="llmTestOut" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="dbModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dbTitle">
+    <div class="modal-hd">
+      <h3 id="dbTitle">目标数据库</h3>
+      <button class="closex" id="btnDbClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-bd">
+      <div class="notice warn" style="margin-bottom:14px">
+        只填<b>测试库</b>。执行时默认在事务内跑完后<b>整体回滚</b>，但造数脚本会写数据，
+        误连生产库一次就是事故。<br>
+        密码加密保存（<span id="dbEncState">—</span>），界面只显示"已保存"。
+      </div>
+      <label class="fld">
+        <span>数据库类型 <span class="hint">— 决定生成的 SQL 用哪种方言</span></span>
+        <select id="dbType" style="width:100%"></select>
+      </label>
+      <div class="two-col">
+        <label class="fld"><span>主机</span><input type="text" id="dbHost" placeholder="10.1.2.3"></label>
+        <label class="fld"><span>端口</span><input type="text" id="dbPort" placeholder="1521"></label>
+      </div>
+      <label class="fld">
+        <span>服务名 / 库名 <span class="hint">— Oracle 填 service_name，MySQL 填 database</span></span>
+        <input type="text" id="dbName" placeholder="ORCL">
+      </label>
+      <div class="two-col">
+        <label class="fld"><span>用户名</span><input type="text" id="dbUser" placeholder="test_user" autocomplete="off"></label>
+        <label class="fld"><span>密码</span><input type="password" id="dbPass" placeholder="留空表示不修改" autocomplete="new-password"></label>
+      </div>
+      <div id="dbPreview" class="muted small"></div>
+      <div id="dbTestOut" style="margin-top:10px"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" id="btnDbTest">测试连接</button>
+      <button class="btn btn-primary" id="btnDbSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="qdbModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qdbTitle">
+    <div class="modal-hd">
+      <h3 id="qdbTitle">平台接入（取任务接口）<span class="tag gray" style="margin-left:6px">全局</span></h3>
+      <button class="closex" id="btnQdbClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-bd">
+      <div class="notice" style="margin-bottom:14px">
+        用于从平台测试管理接口拉取任务清单并建项目，与各项目「目标库」执行连接互不影响。
+        凭据加密保存（<span id="qdbEncState">—</span>），界面只显示"已保存"。
+      </div>
+      <label class="fld"><span>接口地址</span><input type="text" id="apiBase" placeholder="http://10.x.x.x:8080"></label>
+      <div class="two-col">
+        <label class="fld"><span>法人id corpoId</span><input type="text" id="apiCorpo" placeholder="可空"></label>
+        <label class="fld"><span>登录code loginCode</span><input type="password" id="apiLogin" autocomplete="new-password"></label>
+      </div>
+      <div class="two-col">
+        <label class="fld"><span>测试环境 tstEnv</span>
+          <select id="apiEnv" style="width:100%"><option value="dev">dev</option><option value="sit">sit</option><option value="uat">uat</option><option value="job">job</option></select></label>
+        <label class="fld"><span>系统分类 systemType</span>
+          <select id="apiSysType" style="width:100%"><option value="01">01 指标</option><option value="02">02 离线</option><option value="03">03 元数据</option><option value="04">04 服务</option><option value="05">05 数据标准</option></select></label>
+      </div>
+      <div class="two-col">
+        <label class="fld"><span>默认方言（接口未提供时）</span><select id="apiDialect" style="width:100%"></select></label>
+        <div class="fld"><span>证书校验</span>
+          <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="apiVerify" style="width:auto">校验 TLS（内网自签证书时取消）</label></div>
+      </div>
+      <p class="muted small">试连仅使用表单当前值，不更改全局配置。点击「保存接口」才会生效。</p>
+      <div id="apiTestOut" role="status" style="margin-top:10px"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" id="btnApiTest">试连接口</button>
+      <button class="btn btn-primary" id="btnApiSave">保存接口</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="batchModal">
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+    <div class="modal-hd">
+      <h3 id="batchTitle">批量执行与报告（跨任务）</h3>
+      <button class="closex" id="btnBatchClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-bd">
+      <div class="notice" style="margin-bottom:12px">
+        勾选多个任务 →「执行并出报告」：逐项目发起只读回滚核查，全部完成后自动汇总批量报告（单次最多 20 个项目，演练项目单独标出）。
+      </div>
+      <div id="batchList"></div>
+      <div id="batchOut" style="margin-top:12px"></div>
+    </div>
+    <div class="modal-ft">
+      <span class="muted small" id="batchHint" style="margin-right:auto"></span>
+      <button class="btn" id="btnBatchCancel">关闭</button>
+      <button class="btn btn-primary" id="btnBatchGo" disabled>执行并出报告</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用编辑框：功能点、SQL 都走这里。
+     原生 prompt() 在预览面板里同样会卡住渲染进程，而且 4 个 prompt 连着弹没法整体校对。 -->
+<div class="modal-mask" id="editModal">
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="modal-hd">
+      <h3 id="editTitle">编辑</h3>
+      <button class="closex" id="editX" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-bd" id="editBody"></div>
+    <div class="modal-ft">
+      <button class="btn" id="editCancel">取消</button>
+      <button class="btn btn-primary" id="editSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script src="batch.js"></script>
+</body>
+</html>

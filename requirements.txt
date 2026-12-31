@@ -1,0 +1,32 @@
+# 核心依赖刻意保持极简：全部是纯 Python 包，pip 装完就能跑
+# 内网离线部署时可用 pip download 预下载本文件全部依赖
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+sqlalchemy>=2.0,<3.0
+httpx>=0.27,<1.0
+# anyio 在 py<3.11 的硬依赖；显式列出保证离线 wheels 集齐全（pip download 曾漏抓）
+exceptiongroup>=1.0.2; python_version < "3.11"
+pydantic>=2.7,<3.0
+python-multipart>=0.0.9
+# 报告生成（Excel）。缺失时仍会产出 HTML 报告，只是不生成 xlsx
+openpyxl>=3.1,<4.0
+# 模型 API Key / 库密码的落库加密。缺失时拒绝保存密钥（不明文落库），界面会提示安装
+cryptography>=42.0
+
+# ---- 文档上传解析 ----
+# 缺失时上传功能不可用，手动粘贴仍然可用
+python-docx>=1.1          # Word
+pdfplumber>=0.11          # PDF（含表格提取）
+# Excel 复用上面的 openpyxl
+
+# ---- 连真库时才需要（演示库用内置 sqlite3，不需要装）----
+# Oracle：
+#   pip install oracledb
+# MySQL：
+#   pip install pymysql
+# PostgreSQL：
+#   pip install psycopg2-binary
+# 达梦 DM8：
+#   pip install dmPython        （通常随达梦客户端安装包提供，需先配 DM_HOME）
+# Hive / Spark SQL：
+#   pip install pyhive thrift_sasl thrift
